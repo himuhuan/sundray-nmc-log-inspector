@@ -1,0 +1,29 @@
+# Build artifacts
+/bin/
+/dist/
+*.exe
+*.exe~
+# 编译产物（锚定根目录，避免误伤同名目录如 openspec/changes/nmc-log-inspector）
+/nmc-log-inspector
+/nli
+
+# Test / coverage
+coverage.out
+coverage.html
+*.test
+*.prof
+
+# Go workspace
+go.work
+go.work.sum
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local AI tool state (keep shared config, ignore local overrides)
+.claude/settings.local.json
+.codex/settings.local.json
