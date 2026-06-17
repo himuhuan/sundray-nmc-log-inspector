@@ -36,7 +36,7 @@
 - [x] 5.2 flag → `Predicate`/渲染选项 装配；非法 flag 值以退出码 2 失败（`SilenceUsage`）
 - [x] 5.3 `signal.NotifyContext` 接 SIGINT/SIGTERM → `ctx`，优雅取消不 panic
 - [x] 5.4 端到端打通「读取→解析→过滤→逐行输出」（暂不接统计）
-- [ ] 5.5 退出码映射 0/1/2/3（含 `--strict` 命中畸形→3）+ CLI 退出码测试
+- [x] 5.5 退出码映射 0/1/2/3（含 `--strict` 命中畸形→3）+ CLI 退出码测试
 
 ## 6. 统计 stats（log-stats，D4）
 
