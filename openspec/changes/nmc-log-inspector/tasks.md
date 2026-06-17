@@ -32,7 +32,7 @@
 
 ## 5. CLI 骨架（cli，D3）
 
-- [ ] 5.1 cobra 根命令 `nli [flags] [files...]`，定义过滤/输出/诊断全部 flag
+- [x] 5.1 cobra 根命令 `nli [flags] [files...]`，定义过滤/输出/诊断全部 flag
 - [ ] 5.2 flag → `Predicate`/渲染选项 装配；非法 flag 值以退出码 2 失败（`SilenceUsage`）
 - [ ] 5.3 `signal.NotifyContext` 接 SIGINT/SIGTERM → `ctx`，优雅取消不 panic
 - [ ] 5.4 端到端打通「读取→解析→过滤→逐行输出」（暂不接统计）
