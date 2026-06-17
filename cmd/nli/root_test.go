@@ -78,3 +78,38 @@ func TestRootCommandExitScenarios(t *testing.T) {
 		})
 	}
 }
+
+func TestRootCommandDiagnosticsAndConcurrency(t *testing.T) {
+	t.Run("show malformed prints diagnostics and continues", func(t *testing.T) {
+		stdout, stderr, err := executeRoot("--show-malformed", "../../testdata/malformed.log")
+		if err != nil {
+			t.Fatalf("Execute() error = %v", err)
+		}
+		if !strings.Contains(stderr, "../../testdata/malformed.log:") || !strings.Contains(stderr, "parse") {
+			t.Fatalf("stderr missing malformed diagnostics:\n%s", stderr)
+		}
+		if !strings.Contains(stdout, "Summary") || !strings.Contains(stdout, "malformed: 7") {
+			t.Fatalf("stdout missing report/malformed count:\n%s", stdout)
+		}
+	})
+
+	t.Run("concurrency controls multi file processing", func(t *testing.T) {
+		stdout, _, err := executeRoot("--format", "json", "--concurrency", "2", "../../testdata/multi/access-*.log")
+		if err != nil {
+			t.Fatalf("Execute() error = %v", err)
+		}
+		if !strings.Contains(stdout, `"total": 4`) || !strings.Contains(stdout, `"key": "/shared"`) {
+			t.Fatalf("stdout missing merged multi-file report:\n%s", stdout)
+		}
+	})
+}
+
+func executeRoot(args ...string) (string, string, error) {
+	cmd := newRootCommand()
+	var stdout, stderr bytes.Buffer
+	cmd.SetOut(&stdout)
+	cmd.SetErr(&stderr)
+	cmd.SetArgs(args)
+	err := cmd.Execute()
+	return stdout.String(), stderr.String(), err
+}
