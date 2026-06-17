@@ -60,11 +60,11 @@ func newRootCommand() *cobra.Command {
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if _, err := buildRunConfig(opts); err != nil {
+			cfg, err := buildRunConfig(opts)
+			if err != nil {
 				return usageError{err: err}
 			}
-			_, err := fmt.Fprintln(cmd.OutOrStdout(), "nli: implementation pending")
-			return err
+			return runPipeline(cmd, args, cfg)
 		},
 	}
 	cmd.SetFlagErrorFunc(func(cmd *cobra.Command, err error) error {
