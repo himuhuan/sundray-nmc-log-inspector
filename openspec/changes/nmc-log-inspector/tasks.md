@@ -23,7 +23,7 @@
 
 ## 4. 过滤 filter（log-filtering，D3）
 
-- [ ] 4.1 `Predicate` 类型与 `And` 组合（未启用不入组，空集全通过）
+- [x] 4.1 `Predicate` 类型与 `And` 组合（未启用不入组，空集全通过）
 - [ ] 4.2 `ByTime` 闭区间；无时区按 `time.Local`、显式时区覆盖、单端无界
 - [ ] 4.3 `ByStatus` 精确码 + 类别 `Nxx` + 多值并集
 - [ ] 4.4 `ByMethod` 大小写不敏感集合
