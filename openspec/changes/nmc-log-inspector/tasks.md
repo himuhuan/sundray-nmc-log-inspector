@@ -15,7 +15,7 @@
 
 ## 3. 读取 source（log-source，D2）
 
-- [ ] 3.1 定义 `Line` 类型；单文件串行 `bufio.Scanner`（buffer 上限、行号自增、超长行计畸形不崩溃）
+- [x] 3.1 定义 `Line` 类型；单文件串行 `bufio.Scanner`（buffer 上限、行号自增、超长行计畸形不崩溃）
 - [ ] 3.2 多输入来源：文件路径、glob 展开、stdin（无参或 `-`）
 - [ ] 3.3 gzip 自动解压（`*.gz`）；损坏 gzip 以 `%w` 上抛
 - [ ] 3.4 多文件 worker pool 并行（每文件一 worker，并发度上限）；`context` 取消传播；文件打开失败上抛
