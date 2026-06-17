@@ -2,6 +2,7 @@ package stats
 
 import (
 	"sort"
+	"time"
 
 	"github.com/himuhuan/nmc-log-inspector/internal/parser"
 )
@@ -18,6 +19,10 @@ type Stats struct {
 	BodyCount     int64
 	AvgBytes      float64
 	ErrorRate     float64
+	TimeMin       time.Time
+	TimeMax       time.Time
+	BucketSize    time.Duration
+	Buckets       map[int64]int64
 }
 
 // Item is one ranked count entry.
@@ -28,7 +33,19 @@ type Item struct {
 
 // Accumulator incrementally builds Stats.
 type Accumulator struct {
-	stats Stats
+	stats      Stats
+	bucketSize time.Duration
+	timeCounts map[int64]int64
+}
+
+// Options controls Accumulator behavior.
+type Options struct {
+	BucketSize time.Duration
+}
+
+// NewAccumulator creates an Accumulator with options.
+func NewAccumulator(opt Options) *Accumulator {
+	return &Accumulator{bucketSize: opt.BucketSize}
 }
 
 // Add records one successfully parsed entry.
@@ -45,6 +62,7 @@ func (a *Accumulator) Add(entry parser.Entry) {
 		a.stats.Bytes += entry.Bytes
 		a.stats.BodyCount++
 	}
+	a.addTime(entry.Time)
 }
 
 // AddMalformed records one malformed source line.
@@ -59,6 +77,15 @@ func (a *Accumulator) Snapshot() Stats {
 	snapshot.StatusClasses = cloneCounts(a.stats.StatusClasses)
 	snapshot.PathCounts = cloneCounts(a.stats.PathCounts)
 	snapshot.IPCounts = cloneCounts(a.stats.IPCounts)
+	if len(a.timeCounts) > 0 {
+		snapshot.BucketSize = a.bucketSize
+		if snapshot.BucketSize <= 0 {
+			snapshot.BucketSize = chooseBucketSize(a.stats.TimeMax.Sub(a.stats.TimeMin))
+		}
+		snapshot.Buckets = buildBuckets(a.timeCounts, snapshot.BucketSize)
+	} else {
+		snapshot.Buckets = make(map[int64]int64)
+	}
 	if snapshot.Parsed > 0 {
 		snapshot.ErrorRate = float64(snapshot.StatusClasses["4xx"]+snapshot.StatusClasses["5xx"]) / float64(snapshot.Parsed)
 	}
@@ -88,6 +115,24 @@ func (a *Accumulator) ensureMaps() {
 	if a.stats.IPCounts == nil {
 		a.stats.IPCounts = make(map[string]int64)
 	}
+	if a.timeCounts == nil {
+		a.timeCounts = make(map[int64]int64)
+	}
+}
+
+func (a *Accumulator) addTime(t time.Time) {
+	if a.stats.Parsed == 1 {
+		a.stats.TimeMin = t
+		a.stats.TimeMax = t
+	} else {
+		if t.Before(a.stats.TimeMin) {
+			a.stats.TimeMin = t
+		}
+		if t.After(a.stats.TimeMax) {
+			a.stats.TimeMax = t
+		}
+	}
+	a.timeCounts[t.UnixNano()]++
 }
 
 func statusClass(status int) string {
@@ -123,4 +168,45 @@ func topN(counts map[string]int64, n int) []Item {
 		n = len(items)
 	}
 	return items[:n]
+}
+
+func buildBuckets(timeCounts map[int64]int64, size time.Duration) map[int64]int64 {
+	buckets := make(map[int64]int64)
+	if len(timeCounts) == 0 {
+		return buckets
+	}
+	for unixNano, count := range timeCounts {
+		start := time.Unix(0, unixNano).Truncate(size).Unix()
+		buckets[start] += count
+	}
+	return buckets
+}
+
+func chooseBucketSize(span time.Duration) time.Duration {
+	if span <= 0 {
+		return time.Second
+	}
+	for _, step := range bucketSteps {
+		if span/step <= 48 {
+			return step
+		}
+	}
+	return bucketSteps[len(bucketSteps)-1]
+}
+
+var bucketSteps = []time.Duration{
+	time.Second,
+	5 * time.Second,
+	10 * time.Second,
+	30 * time.Second,
+	time.Minute,
+	5 * time.Minute,
+	10 * time.Minute,
+	30 * time.Minute,
+	time.Hour,
+	3 * time.Hour,
+	6 * time.Hour,
+	12 * time.Hour,
+	24 * time.Hour,
+	7 * 24 * time.Hour,
 }
