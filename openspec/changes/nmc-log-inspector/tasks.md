@@ -28,7 +28,7 @@
 - [x] 4.3 `ByStatus` 精确码 + 类别 `Nxx` + 多值并集
 - [x] 4.4 `ByMethod` 大小写不敏感集合
 - [x] 4.5 `ByPathContains` 子串 + `ByPathRegex` 正则（同时给出按 AND；非法正则报错）
-- [ ] 4.6 filter 表驱动测试，覆盖 `log-filtering` 全部 scenario
+- [x] 4.6 filter 表驱动测试，覆盖 `log-filtering` 全部 scenario
 
 ## 5. CLI 骨架（cli，D3）
 
