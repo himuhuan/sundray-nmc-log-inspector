@@ -14,6 +14,9 @@ type Stats struct {
 	StatusClasses map[string]int64
 	PathCounts    map[string]int64
 	IPCounts      map[string]int64
+	Bytes         int64
+	BodyCount     int64
+	AvgBytes      float64
 	ErrorRate     float64
 }
 
@@ -38,6 +41,10 @@ func (a *Accumulator) Add(entry parser.Entry) {
 	}
 	a.stats.PathCounts[entry.Path]++
 	a.stats.IPCounts[entry.RemoteHost]++
+	if entry.HasBody {
+		a.stats.Bytes += entry.Bytes
+		a.stats.BodyCount++
+	}
 }
 
 // AddMalformed records one malformed source line.
@@ -54,6 +61,9 @@ func (a *Accumulator) Snapshot() Stats {
 	snapshot.IPCounts = cloneCounts(a.stats.IPCounts)
 	if snapshot.Parsed > 0 {
 		snapshot.ErrorRate = float64(snapshot.StatusClasses["4xx"]+snapshot.StatusClasses["5xx"]) / float64(snapshot.Parsed)
+	}
+	if snapshot.BodyCount > 0 {
+		snapshot.AvgBytes = float64(snapshot.Bytes) / float64(snapshot.BodyCount)
 	}
 	return snapshot
 }
