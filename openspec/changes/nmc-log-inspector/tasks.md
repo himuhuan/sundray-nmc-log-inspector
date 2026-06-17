@@ -57,7 +57,7 @@
 
 ## 8. 集成与并发收口（D4）
 
-- [ ] 8.1 `cmd` 接入 stats+report：多文件并行各算局部 Stats 再 `Merge`，端到端出报告
+- [x] 8.1 `cmd` 接入 stats+report：多文件并行各算局部 Stats 再 `Merge`，端到端出报告
 - [ ] 8.2 `--concurrency` / `--strict` / `--show-malformed` 端到端行为验证
 - [ ] 8.3 集成测试：样本目录 → `text` 与 `json` 报告（含畸形计数、Top-N、时间分布）
 

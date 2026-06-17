@@ -31,7 +31,7 @@ type Options struct {
 
 // Read reads all inputs and calls yield for each line.
 func Read(ctx context.Context, inputs []string, opt Options, yield func(Line) error) error {
-	expanded, err := expandInputs(inputs)
+	expanded, err := ExpandInputs(inputs)
 	if err != nil {
 		return err
 	}
@@ -109,7 +109,8 @@ func readInput(ctx context.Context, input string, opt Options, yield func(Line) 
 	return ReadFile(ctx, input, opt, yield)
 }
 
-func expandInputs(inputs []string) ([]string, error) {
+// ExpandInputs expands positional inputs into concrete source names.
+func ExpandInputs(inputs []string) ([]string, error) {
 	if len(inputs) == 0 {
 		return []string{"-"}, nil
 	}
