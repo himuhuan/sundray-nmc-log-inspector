@@ -21,9 +21,11 @@ func Parse(line string) (Entry, error) {
 	if entry.Ident, rest, ok = takeToken(rest); !ok {
 		return entry, fmt.Errorf("parse ident: missing field")
 	}
+	entry.Ident = emptyDash(entry.Ident)
 	if entry.AuthUser, rest, ok = takeToken(rest); !ok {
 		return entry, fmt.Errorf("parse auth user: missing field")
 	}
+	entry.AuthUser = emptyDash(entry.AuthUser)
 
 	timeText, rest, err := takeBracketed(rest)
 	if err != nil {
@@ -55,17 +57,29 @@ func Parse(line string) (Entry, error) {
 	if !ok {
 		return entry, fmt.Errorf("parse bytes: missing field")
 	}
-	entry.Bytes, err = strconv.ParseInt(bytesText, 10, 64)
-	if err != nil {
-		return entry, fmt.Errorf("parse bytes: %w", err)
+	if bytesText == "-" {
+		entry.Bytes = 0
+		entry.HasBody = false
+	} else {
+		entry.Bytes, err = strconv.ParseInt(bytesText, 10, 64)
+		if err != nil {
+			return entry, fmt.Errorf("parse bytes: %w", err)
+		}
+		entry.HasBody = true
 	}
-	entry.HasBody = true
 
 	if strings.TrimSpace(rest) != "" {
 		return entry, fmt.Errorf("parse trailing fields: %q", strings.TrimSpace(rest))
 	}
 
 	return entry, nil
+}
+
+func emptyDash(s string) string {
+	if s == "-" {
+		return ""
+	}
+	return s
 }
 
 func takeToken(s string) (string, string, bool) {
