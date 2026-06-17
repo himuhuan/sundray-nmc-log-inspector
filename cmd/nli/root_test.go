@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -100,6 +101,54 @@ func TestRootCommandDiagnosticsAndConcurrency(t *testing.T) {
 		}
 		if !strings.Contains(stdout, `"total": 4`) || !strings.Contains(stdout, `"key": "/shared"`) {
 			t.Fatalf("stdout missing merged multi-file report:\n%s", stdout)
+		}
+	})
+}
+
+func TestRootCommandIntegratedReports(t *testing.T) {
+	t.Run("text report includes malformed top and distribution", func(t *testing.T) {
+		stdout, _, err := executeRoot("../../testdata/access.log", "../../testdata/malformed.log")
+		if err != nil {
+			t.Fatalf("Execute() error = %v", err)
+		}
+		for _, want := range []string{"malformed: 7", "Top Paths", "/api/v1/users: 2", "Time Distribution"} {
+			if !strings.Contains(stdout, want) {
+				t.Fatalf("text report missing %q:\n%s", want, stdout)
+			}
+		}
+	})
+
+	t.Run("json report includes malformed top and distribution", func(t *testing.T) {
+		stdout, _, err := executeRoot("--format", "json", "../../testdata/access.log", "../../testdata/malformed.log")
+		if err != nil {
+			t.Fatalf("Execute() error = %v", err)
+		}
+		var doc struct {
+			Counts struct {
+				Total     int64 `json:"total"`
+				Parsed    int64 `json:"parsed"`
+				Malformed int64 `json:"malformed"`
+			} `json:"counts"`
+			TopPaths []struct {
+				Key   string `json:"key"`
+				Count int64  `json:"count"`
+			} `json:"topPaths"`
+			Buckets []struct {
+				Start string `json:"start"`
+				Count int64  `json:"count"`
+			} `json:"buckets"`
+		}
+		if err := json.Unmarshal([]byte(stdout), &doc); err != nil {
+			t.Fatalf("json.Unmarshal() error = %v\n%s", err, stdout)
+		}
+		if doc.Counts.Total != 12 || doc.Counts.Parsed != 5 || doc.Counts.Malformed != 7 {
+			t.Fatalf("counts = %#v", doc.Counts)
+		}
+		if len(doc.TopPaths) == 0 || doc.TopPaths[0].Key != "/api/v1/users" || doc.TopPaths[0].Count != 2 {
+			t.Fatalf("topPaths = %#v", doc.TopPaths)
+		}
+		if len(doc.Buckets) == 0 {
+			t.Fatalf("buckets empty")
 		}
 	})
 }
