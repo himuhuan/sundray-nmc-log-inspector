@@ -1,6 +1,10 @@
 package stats
 
-import "github.com/himuhuan/nmc-log-inspector/internal/parser"
+import (
+	"sort"
+
+	"github.com/himuhuan/nmc-log-inspector/internal/parser"
+)
 
 // Stats is an immutable snapshot of accumulated log statistics.
 type Stats struct {
@@ -8,7 +12,15 @@ type Stats struct {
 	Parsed        int64
 	Malformed     int64
 	StatusClasses map[string]int64
+	PathCounts    map[string]int64
+	IPCounts      map[string]int64
 	ErrorRate     float64
+}
+
+// Item is one ranked count entry.
+type Item struct {
+	Key   string
+	Count int64
 }
 
 // Accumulator incrementally builds Stats.
@@ -24,6 +36,8 @@ func (a *Accumulator) Add(entry parser.Entry) {
 	if class := statusClass(entry.Status); class != "" {
 		a.stats.StatusClasses[class]++
 	}
+	a.stats.PathCounts[entry.Path]++
+	a.stats.IPCounts[entry.RemoteHost]++
 }
 
 // AddMalformed records one malformed source line.
@@ -36,15 +50,33 @@ func (a *Accumulator) AddMalformed() {
 func (a *Accumulator) Snapshot() Stats {
 	snapshot := a.stats
 	snapshot.StatusClasses = cloneCounts(a.stats.StatusClasses)
+	snapshot.PathCounts = cloneCounts(a.stats.PathCounts)
+	snapshot.IPCounts = cloneCounts(a.stats.IPCounts)
 	if snapshot.Parsed > 0 {
 		snapshot.ErrorRate = float64(snapshot.StatusClasses["4xx"]+snapshot.StatusClasses["5xx"]) / float64(snapshot.Parsed)
 	}
 	return snapshot
 }
 
+// TopPaths returns the most frequent paths.
+func (s Stats) TopPaths(n int) []Item {
+	return topN(s.PathCounts, n)
+}
+
+// TopIPs returns the most frequent remote hosts.
+func (s Stats) TopIPs(n int) []Item {
+	return topN(s.IPCounts, n)
+}
+
 func (a *Accumulator) ensureMaps() {
 	if a.stats.StatusClasses == nil {
 		a.stats.StatusClasses = make(map[string]int64)
+	}
+	if a.stats.PathCounts == nil {
+		a.stats.PathCounts = make(map[string]int64)
+	}
+	if a.stats.IPCounts == nil {
+		a.stats.IPCounts = make(map[string]int64)
 	}
 }
 
@@ -61,4 +93,24 @@ func cloneCounts(in map[string]int64) map[string]int64 {
 		out[key] = value
 	}
 	return out
+}
+
+func topN(counts map[string]int64, n int) []Item {
+	if n <= 0 || len(counts) == 0 {
+		return nil
+	}
+	items := make([]Item, 0, len(counts))
+	for key, count := range counts {
+		items = append(items, Item{Key: key, Count: count})
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].Count != items[j].Count {
+			return items[i].Count > items[j].Count
+		}
+		return items[i].Key < items[j].Key
+	})
+	if n > len(items) {
+		n = len(items)
+	}
+	return items[:n]
 }

@@ -42,7 +42,7 @@
 
 - [x] 6.1 定义 `Stats` 与 `Accumulator`（`Add` / `AddMalformed` / `Snapshot`）
 - [x] 6.2 基础计数（Total/Parsed/Malformed 自洽）+ 状态类计数 + 错误率（`Parsed=0` 不除零）
-- [ ] 6.3 Top-N 路径与 IP，计数降序、并列按 key 字典序破平、N 超量返回全部
+- [x] 6.3 Top-N 路径与 IP，计数降序、并列按 key 字典序破平、N 超量返回全部
 - [ ] 6.4 字节合计与均值（仅有响应体；`BodyCount=0` 不除零）
 - [ ] 6.5 自适应时间桶（阶梯选 `span/g ≤ 48` 最小粒度、`--bucket` 覆盖、单时刻退化单桶，仅存非空桶）
 - [ ] 6.6 `Merge` 归并（计数相加/map 合并/min-max 取极值）+ 交换律·结合律性质测试（打乱顺序结果不变）
