@@ -2,6 +2,7 @@ package source
 
 import (
 	"bufio"
+	"compress/gzip"
 	"context"
 	"fmt"
 	"io"
@@ -57,7 +58,17 @@ func ReadFile(ctx context.Context, path string, opt Options, yield func(Line) er
 	}
 	defer file.Close()
 
-	return read(ctx, path, file, opt, yield)
+	var reader io.Reader = file
+	if strings.HasSuffix(path, ".gz") {
+		gzipReader, err := gzip.NewReader(file)
+		if err != nil {
+			return fmt.Errorf("open gzip %s: %w", path, err)
+		}
+		defer gzipReader.Close()
+		reader = gzipReader
+	}
+
+	return read(ctx, path, reader, opt, yield)
 }
 
 func expandInputs(inputs []string) ([]string, error) {
