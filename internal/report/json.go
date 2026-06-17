@@ -22,7 +22,7 @@ func RenderJSON(w io.Writer, snapshot stats.Stats, topN int) error {
 			Parsed:    snapshot.Parsed,
 			Malformed: snapshot.Malformed,
 		},
-		StatusClasses: snapshot.StatusClasses,
+		StatusClasses: statusClassesReport(snapshot.StatusClasses),
 		ErrorRate:     snapshot.ErrorRate,
 		TopPaths:      itemsReport(snapshot.TopPaths(topN)),
 		TopIPs:        itemsReport(snapshot.TopIPs(topN)),
@@ -73,6 +73,14 @@ func itemsReport(items []stats.Item) []itemReport {
 	out := make([]itemReport, 0, len(items))
 	for _, item := range items {
 		out = append(out, itemReport{Key: item.Key, Count: item.Count})
+	}
+	return out
+}
+
+func statusClassesReport(classes map[string]int64) map[string]int64 {
+	out := make(map[string]int64, 5)
+	for _, class := range []string{"1xx", "2xx", "3xx", "4xx", "5xx"} {
+		out[class] = classes[class]
 	}
 	return out
 }
