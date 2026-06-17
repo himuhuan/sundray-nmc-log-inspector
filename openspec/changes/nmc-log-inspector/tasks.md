@@ -1,6 +1,6 @@
 ## 1. 项目脚手架（D2）
 
-- [ ] 1.1 `go mod init github.com/himuhuan/nmc-log-inspector`，建 `cmd/nli`、`internal/{source,parser,filter,stats,report}`、`testdata` 目录骨架
+- [x] 1.1 `go mod init github.com/himuhuan/nmc-log-inspector`，建 `cmd/nli`、`internal/{source,parser,filter,stats,report}`、`testdata` 目录骨架
 - [ ] 1.2 引入 `spf13/cobra` 依赖（`go get`），确认 `go build ./...` 通过
 - [ ] 1.3 准备 `testdata/`：正常样本、各类畸形（缺字段/坏时间/坏状态/`-`字节/超长行/空行）、gzip 样本、多文件集合
 
