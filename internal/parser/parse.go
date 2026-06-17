@@ -48,9 +48,9 @@ func Parse(line string) (Entry, error) {
 	if !ok {
 		return entry, fmt.Errorf("parse status: missing field")
 	}
-	entry.Status, err = strconv.Atoi(statusText)
+	entry.Status, err = parseStatus(statusText)
 	if err != nil {
-		return entry, fmt.Errorf("parse status: %w", err)
+		return entry, err
 	}
 
 	bytesText, rest, ok := takeToken(rest)
@@ -61,9 +61,9 @@ func Parse(line string) (Entry, error) {
 		entry.Bytes = 0
 		entry.HasBody = false
 	} else {
-		entry.Bytes, err = strconv.ParseInt(bytesText, 10, 64)
+		entry.Bytes, err = parseBytes(bytesText)
 		if err != nil {
-			return entry, fmt.Errorf("parse bytes: %w", err)
+			return entry, err
 		}
 		entry.HasBody = true
 	}
@@ -80,6 +80,37 @@ func emptyDash(s string) string {
 		return ""
 	}
 	return s
+}
+
+func parseStatus(s string) (int, error) {
+	if len(s) != 3 || !allDigits(s) {
+		return 0, fmt.Errorf("parse status: expected three digits, got %q", s)
+	}
+	status, err := strconv.Atoi(s)
+	if err != nil {
+		return 0, fmt.Errorf("parse status: %w", err)
+	}
+	return status, nil
+}
+
+func parseBytes(s string) (int64, error) {
+	if s == "" || !allDigits(s) {
+		return 0, fmt.Errorf("parse bytes: expected digits or '-', got %q", s)
+	}
+	bytes, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("parse bytes: %w", err)
+	}
+	return bytes, nil
+}
+
+func allDigits(s string) bool {
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return s != ""
 }
 
 func takeToken(s string) (string, string, bool) {
