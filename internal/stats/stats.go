@@ -9,20 +9,22 @@ import (
 
 // Stats is an immutable snapshot of accumulated log statistics.
 type Stats struct {
-	Total         int64
-	Parsed        int64
-	Malformed     int64
-	StatusClasses map[string]int64
-	PathCounts    map[string]int64
-	IPCounts      map[string]int64
-	Bytes         int64
-	BodyCount     int64
-	AvgBytes      float64
-	ErrorRate     float64
-	TimeMin       time.Time
-	TimeMax       time.Time
-	BucketSize    time.Duration
-	Buckets       map[int64]int64
+	Total          int64
+	Parsed         int64
+	Malformed      int64
+	StatusClasses  map[string]int64
+	PathCounts     map[string]int64
+	IPCounts       map[string]int64
+	Bytes          int64
+	BodyCount      int64
+	AvgBytes       float64
+	ErrorRate      float64
+	TimeMin        time.Time
+	TimeMax        time.Time
+	BucketSize     time.Duration
+	Buckets        map[int64]int64
+	timeCounts     map[int64]int64
+	bucketOverride time.Duration
 }
 
 // Item is one ranked count entry.
@@ -78,21 +80,12 @@ func (a *Accumulator) Snapshot() Stats {
 	snapshot.PathCounts = cloneCounts(a.stats.PathCounts)
 	snapshot.IPCounts = cloneCounts(a.stats.IPCounts)
 	if len(a.timeCounts) > 0 {
-		snapshot.BucketSize = a.bucketSize
-		if snapshot.BucketSize <= 0 {
-			snapshot.BucketSize = chooseBucketSize(a.stats.TimeMax.Sub(a.stats.TimeMin))
-		}
-		snapshot.Buckets = buildBuckets(a.timeCounts, snapshot.BucketSize)
+		snapshot.timeCounts = cloneCounts(a.timeCounts)
 	} else {
-		snapshot.Buckets = make(map[int64]int64)
+		snapshot.timeCounts = make(map[int64]int64)
 	}
-	if snapshot.Parsed > 0 {
-		snapshot.ErrorRate = float64(snapshot.StatusClasses["4xx"]+snapshot.StatusClasses["5xx"]) / float64(snapshot.Parsed)
-	}
-	if snapshot.BodyCount > 0 {
-		snapshot.AvgBytes = float64(snapshot.Bytes) / float64(snapshot.BodyCount)
-	}
-	return snapshot
+	snapshot.bucketOverride = a.bucketSize
+	return finalize(snapshot, a.bucketSize)
 }
 
 // TopPaths returns the most frequent paths.
@@ -103,6 +96,33 @@ func (s Stats) TopPaths(n int) []Item {
 // TopIPs returns the most frequent remote hosts.
 func (s Stats) TopIPs(n int) []Item {
 	return topN(s.IPCounts, n)
+}
+
+// Merge combines partial statistics into a single Stats value.
+func Merge(parts ...Stats) Stats {
+	var merged Stats
+	for _, part := range parts {
+		merged.Total += part.Total
+		merged.Parsed += part.Parsed
+		merged.Malformed += part.Malformed
+		merged.Bytes += part.Bytes
+		merged.BodyCount += part.BodyCount
+
+		mergeCounts(&merged.StatusClasses, part.StatusClasses)
+		mergeCounts(&merged.PathCounts, part.PathCounts)
+		mergeCounts(&merged.IPCounts, part.IPCounts)
+		mergeCounts(&merged.timeCounts, part.timeCounts)
+
+		if part.Parsed > 0 {
+			if merged.TimeMin.IsZero() || part.TimeMin.Before(merged.TimeMin) {
+				merged.TimeMin = part.TimeMin
+			}
+			if merged.TimeMax.IsZero() || part.TimeMax.After(merged.TimeMax) {
+				merged.TimeMax = part.TimeMax
+			}
+		}
+	}
+	return finalize(merged, commonBucketSize(parts))
 }
 
 func (a *Accumulator) ensureMaps() {
@@ -142,12 +162,67 @@ func statusClass(status int) string {
 	return string(rune('0'+status/100)) + "xx"
 }
 
-func cloneCounts(in map[string]int64) map[string]int64 {
-	out := make(map[string]int64, len(in))
+func cloneCounts[K comparable](in map[K]int64) map[K]int64 {
+	out := make(map[K]int64, len(in))
 	for key, value := range in {
 		out[key] = value
 	}
 	return out
+}
+
+func mergeCounts[K comparable](dst *map[K]int64, src map[K]int64) {
+	if len(src) == 0 {
+		return
+	}
+	if *dst == nil {
+		*dst = make(map[K]int64, len(src))
+	}
+	for key, value := range src {
+		(*dst)[key] += value
+	}
+}
+
+func finalize(s Stats, bucketSize time.Duration) Stats {
+	s.StatusClasses = cloneCounts(s.StatusClasses)
+	s.PathCounts = cloneCounts(s.PathCounts)
+	s.IPCounts = cloneCounts(s.IPCounts)
+	s.timeCounts = cloneCounts(s.timeCounts)
+	if bucketSize > 0 {
+		s.bucketOverride = bucketSize
+	}
+	if s.Parsed > 0 {
+		s.ErrorRate = float64(s.StatusClasses["4xx"]+s.StatusClasses["5xx"]) / float64(s.Parsed)
+	}
+	if s.BodyCount > 0 {
+		s.AvgBytes = float64(s.Bytes) / float64(s.BodyCount)
+	}
+	if len(s.timeCounts) > 0 {
+		s.BucketSize = bucketSize
+		if s.BucketSize <= 0 {
+			s.BucketSize = chooseBucketSize(s.TimeMax.Sub(s.TimeMin))
+		}
+		s.Buckets = buildBuckets(s.timeCounts, s.BucketSize)
+	} else {
+		s.Buckets = make(map[int64]int64)
+	}
+	return s
+}
+
+func commonBucketSize(parts []Stats) time.Duration {
+	var common time.Duration
+	for _, part := range parts {
+		if part.bucketOverride <= 0 {
+			continue
+		}
+		if common == 0 {
+			common = part.bucketOverride
+			continue
+		}
+		if common != part.bucketOverride {
+			return 0
+		}
+	}
+	return common
 }
 
 func topN(counts map[string]int64, n int) []Item {
