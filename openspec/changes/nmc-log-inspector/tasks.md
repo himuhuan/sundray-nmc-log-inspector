@@ -18,7 +18,7 @@
 - [x] 3.1 定义 `Line` 类型；单文件串行 `bufio.Scanner`（buffer 上限、行号自增、超长行计畸形不崩溃）
 - [x] 3.2 多输入来源：文件路径、glob 展开、stdin（无参或 `-`）
 - [x] 3.3 gzip 自动解压（`*.gz`）；损坏 gzip 以 `%w` 上抛
-- [ ] 3.4 多文件 worker pool 并行（每文件一 worker，并发度上限）；`context` 取消传播；文件打开失败上抛
+- [x] 3.4 多文件 worker pool 并行（每文件一 worker，并发度上限）；`context` 取消传播；文件打开失败上抛
 - [ ] 3.5 source 表驱动测试，覆盖 `log-source` 全部 scenario（含取消、文件不存在、gzip 损坏）
 
 ## 4. 过滤 filter（log-filtering，D3）

@@ -8,7 +8,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 )
 
 const defaultMaxLineBytes = 1024 * 1024
@@ -24,30 +26,55 @@ type Line struct {
 type Options struct {
 	MaxLineBytes int
 	Stdin        io.Reader
+	Concurrency  int
 }
 
-// Read reads all inputs sequentially and calls yield for each line.
+// Read reads all inputs and calls yield for each line.
 func Read(ctx context.Context, inputs []string, opt Options, yield func(Line) error) error {
 	expanded, err := expandInputs(inputs)
 	if err != nil {
 		return err
 	}
-	for _, input := range expanded {
-		if input == "-" {
-			stdin := opt.Stdin
-			if stdin == nil {
-				stdin = os.Stdin
-			}
-			if err := read(ctx, "-", stdin, opt, yield); err != nil {
-				return err
-			}
-			continue
-		}
-		if err := ReadFile(ctx, input, opt, yield); err != nil {
-			return err
-		}
+	if len(expanded) == 1 {
+		return readInput(ctx, expanded[0], opt, yield)
 	}
-	return nil
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	var (
+		wg      sync.WaitGroup
+		errMu   sync.Mutex
+		first   error
+		yieldMu sync.Mutex
+		sem     = make(chan struct{}, workerLimit(len(expanded), opt.Concurrency))
+	)
+	for _, input := range expanded {
+		input := input
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+				defer func() { <-sem }()
+			case <-ctx.Done():
+				setFirstError(&errMu, &first, fmt.Errorf("start reader %s canceled: %w", input, ctx.Err()))
+				return
+			}
+
+			err := readInput(ctx, input, opt, func(line Line) error {
+				yieldMu.Lock()
+				defer yieldMu.Unlock()
+				return yield(line)
+			})
+			if err != nil {
+				setFirstError(&errMu, &first, err)
+				cancel()
+			}
+		}()
+	}
+	wg.Wait()
+	return first
 }
 
 // ReadFile reads one file sequentially and calls yield for each line.
@@ -69,6 +96,17 @@ func ReadFile(ctx context.Context, path string, opt Options, yield func(Line) er
 	}
 
 	return read(ctx, path, reader, opt, yield)
+}
+
+func readInput(ctx context.Context, input string, opt Options, yield func(Line) error) error {
+	if input == "-" {
+		stdin := opt.Stdin
+		if stdin == nil {
+			stdin = os.Stdin
+		}
+		return read(ctx, "-", stdin, opt, yield)
+	}
+	return ReadFile(ctx, input, opt, yield)
 }
 
 func expandInputs(inputs []string) ([]string, error) {
@@ -99,6 +137,28 @@ func expandInputs(inputs []string) ([]string, error) {
 
 func hasGlobMeta(s string) bool {
 	return strings.ContainsAny(s, "*?[")
+}
+
+func workerLimit(total int, configured int) int {
+	limit := configured
+	if limit <= 0 {
+		limit = runtime.GOMAXPROCS(0)
+	}
+	if limit < 1 {
+		limit = 1
+	}
+	if limit > total {
+		limit = total
+	}
+	return limit
+}
+
+func setFirstError(mu *sync.Mutex, first *error, err error) {
+	mu.Lock()
+	defer mu.Unlock()
+	if *first == nil {
+		*first = err
+	}
 }
 
 func read(ctx context.Context, name string, r io.Reader, opt Options, yield func(Line) error) error {
