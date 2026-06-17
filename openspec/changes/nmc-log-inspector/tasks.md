@@ -40,7 +40,7 @@
 
 ## 6. 统计 stats（log-stats，D4）
 
-- [ ] 6.1 定义 `Stats` 与 `Accumulator`（`Add` / `AddMalformed` / `Snapshot`）
+- [x] 6.1 定义 `Stats` 与 `Accumulator`（`Add` / `AddMalformed` / `Snapshot`）
 - [ ] 6.2 基础计数（Total/Parsed/Malformed 自洽）+ 状态类计数 + 错误率（`Parsed=0` 不除零）
 - [ ] 6.3 Top-N 路径与 IP，计数降序、并列按 key 字典序破平、N 超量返回全部
 - [ ] 6.4 字节合计与均值（仅有响应体；`BodyCount=0` 不除零）
