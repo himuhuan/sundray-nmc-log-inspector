@@ -63,7 +63,7 @@
 
 ## 9. 验收与收尾（D5）
 
-- [ ] 9.1 跑 `/verify`：build / gofmt / vet / golangci-lint / `go test ./...` / 覆盖率 + scenario→test 映射
+- [x] 9.1 跑 `/verify`：build / gofmt / vet / golangci-lint / `go test ./...` / 覆盖率 + scenario→test 映射
 - [ ] 9.2 补齐测试使覆盖率 ≥ 80%
 - [ ] 9.3 `go-reviewer` 评审并整改（错误处理、并发安全、惯用法）
 - [ ] 9.4 `docs/ai-collab/` 存证：关键 prompt、踩坑、技术决策
