@@ -11,7 +11,7 @@
 - [x] 2.3 处理 `-` 占位与 `%b` 无响应体（`Bytes=0` 且不计 `BodyCount`），`%l`/`%u` 为 `-`
 - [x] 2.4 畸形行健壮处理：字段数不足/状态码非三位/时间非法/字节非法/空行/请求行段数不足 → 返回 error 且不 panic
 - [x] 2.5 正则参考实现（Codex 对照）+ 与手写实现的对拍测试
-- [ ] 2.6 parser 表驱动测试，覆盖 `log-parsing` 全部 scenario
+- [x] 2.6 parser 表驱动测试，覆盖 `log-parsing` 全部 scenario
 
 ## 3. 读取 source（log-source，D2）
 
