@@ -51,7 +51,7 @@
 ## 7. 报告 report（log-reporting，D4）
 
 - [x] 7.1 `text` 渲染：总数/状态类/错误率/Top-N/字节/时间分布，空桶在区间内补零
-- [ ] 7.2 `json` 渲染：稳定 schema，空数据仍输出合法 JSON
+- [x] 7.2 `json` 渲染：稳定 schema，空数据仍输出合法 JSON
 - [ ] 7.3 `--top` 控制列表长度、`--format text|json`（非法格式报错）对两格式一致生效
 - [ ] 7.4 report 表驱动测试（可用 golden 文件），覆盖 `log-reporting` 全部 scenario
 
